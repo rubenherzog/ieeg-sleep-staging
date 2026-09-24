@@ -1,0 +1,15 @@
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+pycatch22
+mne
+mne-qt-browser
+neo
+yasa
+scikit-optimize
+bayesian-optimization
+joblib
+matplotlib
+seaborn
