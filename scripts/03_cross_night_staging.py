@@ -27,7 +27,7 @@ import config
 from staging.cross_night_simple import cross_night_prediction_hyperpar_opt
 # from staging.cross_night_calibrated import optimize_and_calibrate_night
 
-subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str)
+subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str, ndmin=1)
 reports_dir = os.path.join(config.PROCESSED_DATA_DIR, "reports")
 
 stage_mapping = {label: idx for idx, label in enumerate(config.SLEEP_STAGES)}

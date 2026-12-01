@@ -20,7 +20,7 @@ import numpy as np
 import config
 from loaders.neuralynx_raw import discover_nights, ieeg_read_channel_list, mne_from_neuralyn
 
-subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str)
+subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str, ndmin=1)
 nsubs = len(subs_list)
 
 for s in range(nsubs):

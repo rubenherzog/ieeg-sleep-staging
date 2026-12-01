@@ -29,7 +29,7 @@ import config
 from loaders.fif_local import list_eeg_fif_files
 from staging.single_night import hypnos_from_epochs
 
-subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str)
+subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str, ndmin=1)
 nsubs = len(subs_list)
 
 reports_dir = os.path.join(config.PROCESSED_DATA_DIR, "reports")
@@ -51,7 +51,10 @@ for s in range(nsubs):
             sub_raw.load_data(verbose='error')
             sub_raw = sub_raw.filter(l_freq=config.EEG_F_LO, h_freq=config.EEG_F_HI, verbose='error')
 
-            # Building epochs from the hypnogram annotations embedded in the .fif
+            # Building epochs from the hypnogram annotations embedded in the .fif.
+            # Each label is cut at its own onset, so data and labels stay aligned. The
+            # saved `hypno` is positional (no onsets): do not plot it against the full
+            # recording, use staging.alignment.get_scored_epochs (see staging/alignment.py).
             annot = raw.annotations
             valid_ids = [i for i, desc in enumerate(annot.description) if desc in config.SLEEP_STAGES]
             hypnogram = np.array(annot.description)[valid_ids]

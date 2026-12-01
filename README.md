@@ -50,6 +50,7 @@ staging/
     single_night.py           # single-night staging: catch22 + XGBoost, leave-one-epoch-out
     cross_night_simple.py     # cross-night staging: train on 1 night, test on the rest
     cross_night_calibrated.py # cross-night staging: all nights pooled + calibration
+    alignment.py              # expert/automatic hypnogram alignment rules (read first)
     yasa_staging.py           # staging with YASA's SleepStaging, as a baseline
     metrics.py                 # aggregates staging results already saved to disk
     generic_cv.py               # generic (non-staging-specific) CV utilities, kept for completeness
@@ -93,6 +94,21 @@ loaded by `scripts/01_load_from_cluster.py`.
 One file per subject/night: `<subject>_night-<n>_eeg.fif`, an MNE `Raw`
 object with the manual hypnogram embedded as annotations (one annotation
 per 30s epoch, described by the stage label: `W`, `N1`, `N2`, `N3`, `R`).
+
+### Hypnogram alignment (read before comparing or plotting)
+
+The expert hypnogram starts at the first scored epoch; an automatic stager
+starts at sample 0 of the recording. The difference varies per night, and the
+scoring can contain gaps. Always align by time, using the annotation onsets:
+
+- `staging.alignment.get_scored_epochs(raw, stages)` returns labels **and**
+  onsets. Do not use labels without their onsets.
+- `run_yasa_staging` takes the whole recording, reads the labels from its
+  annotations, crops to the scored portion and matches epochs by time.
+- In `*_yasa_automated_scoring_*.csv`, plot against the `Onset` column (seconds
+  from the start of the `.fif`), not against the row number.
+- For any other stager (e.g. GSSC) run on the full recording, use
+  `staging.alignment.match_epochs(onsets, 0, len(pred), rec_end)`.
 
 ### catch22 feature files (`*_feats_and_hypno.npz`)
 

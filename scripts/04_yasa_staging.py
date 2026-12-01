@@ -13,6 +13,7 @@ WF_cross_night_staging.py (lines ~451-616).
 
 Output (same naming convention as the original repo):
     <PROCESSED_DATA_DIR>/reports/<subject>_night-<n>_eeg_yasa_automated_scoring_<channel>.csv
+(one row per scored epoch; 'Onset' is the time axis, in seconds from the start of the .fif)
 
 Usage
 -----
@@ -26,10 +27,10 @@ import pandas as pd
 
 import config
 from loaders.fif_local import list_eeg_fif_files
-from staging.yasa_staging import run_yasa_staging
+from staging.yasa_staging import run_yasa_staging, select_staging_montage
 from staging.metrics import process_files, DEFAULT_METRICS_COLUMNS
 
-subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str)
+subs_list = np.loadtxt(config.SUBJECT_LIST_PATH, dtype=str, ndmin=1)
 nsubs = len(subs_list)
 
 reports_dir = os.path.join(config.PROCESSED_DATA_DIR, "reports")
@@ -45,19 +46,16 @@ for s in range(nsubs):
         sub_id = file_name.split('.')[0]
         raw = mne.io.read_raw_fif(os.path.join(config.PROCESSED_DATA_DIR, file_name))
 
-        annot = raw.annotations
-        valid_ids = [i for i, desc in enumerate(annot.description) if desc in config.SLEEP_STAGES]
-        expert_hypno = np.array(annot.description)[valid_ids]
+        # Labels are not extracted here on purpose: run_yasa_staging reads them
+        # from `raw` together with their onsets and aligns by time
+        # (see staging/alignment.py).
+        montage = select_staging_montage(raw)
 
-        # EEG channels present in this recording that YASA can stage on;
-        # EOG/EMG channel names follow the project's convention (see README).
-        eeg_chs = [ch for ch in raw.ch_names if mne.io.pick.channel_type(raw.info, raw.ch_names.index(ch)) == 'eeg']
-        eog_ch = next((ch for ch in raw.ch_names if 'E1' in ch or 'E2' in ch), None)
-        emg_ch = next((ch for ch in raw.ch_names if 'EMG' in ch), None)
-
-        for eeg_ch in eeg_chs:
+        for eeg_ch in montage['eeg']:
             table, acc, kappa, cm = run_yasa_staging(
-                raw, eeg_ch, eog_ch, emg_ch, expert_hypno, config.SLEEP_STAGES
+                raw, eeg_ch, montage['eog'], montage['emg'],
+                sleep_stages=config.SLEEP_STAGES, ref_ch=montage['ref'],
+                epoch_len=config.EPOCH_LEN_SEC
             )
             out_path = os.path.join(reports_dir, f"{sub_id}_yasa_automated_scoring_{eeg_ch}.csv")
             table.to_csv(out_path, index=False)
